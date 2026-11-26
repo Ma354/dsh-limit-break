@@ -37,10 +37,17 @@ All notable changes to `dsh-limit-break`. Format follows
 ### Added
 - **A paraphrase benchmark, and the floor it exposes.** `tools/recall-bench.mjs` now runs a third
   set: 12 questions worded *without* the words the facts use ("which graphics chip is fitted to
-  this machine", "磁盘空间一共腾出来多少"). On the 40-fact store it scores **hit@1 0.417,
-  hit@3 0.667, MRR 0.528**, against 1.00 on the tuned twenty — the lexical scorer needs the
+  this machine", "磁盘空间一共腾出来多少"). On the 40-fact store it scores **hit@1 0.333,
+  hit@3 0.667, MRR 0.486**, against 1.00 on the tuned twenty — the lexical scorer needs the
   question to share a rare word with the fact. The set is frozen and deliberately *not* tuned to:
   the number is a target for a synonym or embedding layer, not a dial.
+
+### Changed
+- **Equal scores are ordered by id, not by store order.** Two facts can score exactly the same
+  (a CJK question that meets both on the same bigrams does), and the old sort left that to
+  insertion order, so the same question could answer differently in two stores. Ties now fall back
+  to `id`, which makes a benchmark run reproducible — and cost the paraphrase set one point
+  (0.417 → 0.333) that had only been an artefact of insertion order.
 
 ## Unreleased
 

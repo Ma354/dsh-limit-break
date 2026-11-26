@@ -30,7 +30,8 @@ before and after, so that is evidence of no regression, not proof of generalisat
 as this store's, not as a promise about yours. Three sets now run side by side: the tuned twenty,
 the nine held-out questions, and a frozen paraphrase set (2026-11-26, 1.10.0) written in words the
 facts do not use — "which graphics chip is fitted to this machine", "磁盘空间一共腾出来多少". The
-paraphrase set scores **hit@1 0.417 / MRR 0.528**, which is the honest floor of a lexical scorer:
+paraphrase set scores **hit@1 0.333 / MRR 0.486**, which is the honest floor of a lexical scorer (ties between equal scores are broken by id, so
+the number reproduces across stores):
 if the question shares no rare word with the fact, matching cannot reach it. That set was not used
 to pick anything, and fixing it means synonyms or embeddings, not re-weighting fields.
 
@@ -121,7 +122,7 @@ Measured, not guessed — each line is something a session actually hit.
 * **A question worded without any of the fact's words is not found.** Ranking is lexical: it
   stops English words, stems, merges CJK bigrams and weighs rare words, but it has no synonym
   table or embedding. "graphics chip" does not reach a fact that says "GPU", and the frozen
-  paraphrase set measures exactly that gap (hit@1 0.417, 2026-11-26).
+  paraphrase set measures exactly that gap (hit@1 0.333, 2026-11-26).
 * **Tools are visible only to sessions opened after the mount.** A session created before the
   plugin mounted keeps its tool snapshot; new tools do not appear until a new session. Not fixable
   from the plugin side (the tool list is materialised per session).
