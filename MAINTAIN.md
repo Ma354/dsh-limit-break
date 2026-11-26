@@ -118,9 +118,15 @@ git add -A && git commit -m "..." && git push
       `1/sqrt(id segments)` 归一。第三个 miss（`why was memory_prune removed`）根本不是排序问题，
       而是那条知识被埋进了 `tool.limit_break_plugin` 的长句里——已拆成独立事实 `tool.memory_prune`。
       38 条 store 上：hit@1 0.85 → 1.00、MRR 0.900 → 1.000（20 题）。
-- [ ] 基准只有**词面重叠**这一个信号：今天新写的 9 题 held-out 在改动前后都是 9/9，说明没退化，
-      但不证明泛化。下一步值得做的是攒一份“换个说法问同一件事”的 paraphrase 集（不回用原词），
-      先量出真实下限再决定要不要引入近义词表/向量检索。别为了盯 bench 数字调参。
+- [x] **1.10.0 量出了“词面重叠”的下限，并顺手修掉了中文查询**（2026-11-26）：
+      `tools/recall-bench.mjs` 新增 12 题 paraphrase 集（不回用事实里的词），40 条 store 上
+      hit@1 **0.417** / hit@3 0.667 / MRR **0.528**（20 题 tuned 仍 1.000）——这是纯词面打分的天花板，
+      不是 bug。同一轮发现更硬的问题：中文查询完全失效（`磁盘空间一共腾出来多少` 对
+      `两轮磁盘清理…释放合计约 49GB` 返回 `memory.miss`，整句被当成一个 token）。tokenizer 现在对
+      含 CJK 的 token 追加重叠字符 bigram，该题从“查不到”变成第 1 名，paraphrase 集 hit@1 0.333 → 0.417；
+      契约测试新增 `CJK bigram recall`（在 1.9.0 上会失败）。
+- [ ] 下一步：paraphrase 的剩余 7 题只能靠近义词表或向量检索抬，**不要改权重去刷这 12 题**；
+      真要做，先另写一套“线上真实问法”的新题，再选方案（embedding 会带来依赖与延迟，得先量）。
 - [x] desktop profile 版本漂移已消（1.2.1 → 1.5.0）。以后每次发布都跟一条
       `dsh.cmd plugin --profile desktop add dsh-limit-break@<version>`。
 

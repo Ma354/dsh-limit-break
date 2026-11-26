@@ -22,6 +22,26 @@ All notable changes to `dsh-limit-break`. Format follows
   to pick it, run alongside the tuned twenty so a regression shows up and blind tuning does not look
   like progress: **9/9 both before and after** this round.
 
+## 1.10.0 — 2026-11-26
+
+### Fixed
+- **A Chinese question can now find the fact it is asking about.** `tokenize()` split on
+  non-letter characters, and Chinese has no word breaks, so a whole clause arrived as one token:
+  "磁盘空间一共腾出来多少" could only match an identical sentence, and recall against
+  "2026-10-29 两轮磁盘清理：释放合计约 49GB" returned **nothing** (`memory.miss`) — the first CJK
+  query tried in the paraphrase set came back empty. Tokens that contain CJK now also emit their
+  overlapping character bigrams, so query and fact meet on `磁盘`. English ranking is unchanged
+  (its tokens contain no CJK); the contract test gained a `CJK bigram recall` case that fails on
+  1.9.0 and passes here.
+
+### Added
+- **A paraphrase benchmark, and the floor it exposes.** `tools/recall-bench.mjs` now runs a third
+  set: 12 questions worded *without* the words the facts use ("which graphics chip is fitted to
+  this machine", "磁盘空间一共腾出来多少"). On the 40-fact store it scores **hit@1 0.417,
+  hit@3 0.667, MRR 0.528**, against 1.00 on the tuned twenty — the lexical scorer needs the
+  question to share a rare word with the fact. The set is frozen and deliberately *not* tuned to:
+  the number is a target for a synonym or embedding layer, not a dial.
+
 ## Unreleased
 
 ## 1.8.1 — 2026-11-12

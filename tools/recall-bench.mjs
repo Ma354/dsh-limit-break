@@ -53,6 +53,28 @@ const HOLDOUT = [
   ['what did the disk cleanup free', 'env.disk_cleanup_20261029']
 ]
 
+/**
+ * Paraphrase set: the same questions asked in words the facts do not use ("graphics chip" for the
+ * GPU fact, "disk space freed" for the cleanup fact). This is the honest floor of a lexical
+ * scorer, measured 2026-11-26 at hit@1 0.417 / MRR 0.528 on the 40-fact store — do not tune
+ * ranking to these strings; raise the number only by making the scorer smarter (synonyms or
+ * embeddings), and keep this set frozen so the floor stays comparable.
+ */
+const PARAPHRASE = [
+  ['which graphics chip is fitted to this machine', 'env.gpu'],
+  ['what interpreter does the bundled toolchain use', 'env.python'],
+  ['where do extension manifests get loaded from', 'env.dsh_home'],
+  ['at what rate does the accelerator sample pi values', 'bench.gpu_monte_carlo'],
+  ['how big is the file for the second presentation', 'deck.round2'],
+  ['is the encyclopedia site cut off by a filter', 'net.wikipedia_access'],
+  ['can i fetch source code from the code host', 'network.github-git'],
+  ['what score did the initial slide show get for doing things in the real world', 'deck.ratings'],
+  ['how much wall clock did the four parallel jobs take', 'batch.summary'],
+  ['磁盘空间一共腾出来多少', 'env.disk_cleanup_20261029'],
+  ['how does the movie renderer compute the scene', 'film.wotaiyang'],
+  ['which upgrade removed the package cleanup utility', 'tool.memory_prune']
+]
+
 const raw = JSON.parse(await readFile(STORE, 'utf8'))
 const facts = (raw.facts || []).filter(Boolean)
 
@@ -82,14 +104,15 @@ const report = {
   store: STORE,
   facts: facts.length,
   tuned: evaluate(CASES),
-  holdout: evaluate(HOLDOUT)
+  holdout: evaluate(HOLDOUT),
+  paraphrase: evaluate(PARAPHRASE)
 }
 
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(report, null, 2))
 } else {
   console.log(`facts=${report.facts}`)
-  for (const part of ['tuned', 'holdout']) {
+  for (const part of ['tuned', 'holdout', 'paraphrase']) {
     const r = report[part]
     console.log(`${part}: cases=${r.cases} hit@1=${r.hit_at_1} hit@3=${r.hit_at_3} mrr=${r.mrr}`)
     for (const miss of r.misses) {

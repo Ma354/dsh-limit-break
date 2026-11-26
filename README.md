@@ -27,7 +27,12 @@ that merely contains `cpu`; square-root rather than full normalisation, because 
 length over-punished legitimate three-segment ids such as `bench.cpu_suite`. **hit@1 0.85 → 1.00,
 hit@3 0.95 → 1.00, MRR 0.900 → 1.000** on the 20 tuned questions; the held-out nine scored 9/9 both
 before and after, so that is evidence of no regression, not proof of generalisation. Treat the numbers
-as this store's, not as a promise about yours.
+as this store's, not as a promise about yours. Three sets now run side by side: the tuned twenty,
+the nine held-out questions, and a frozen paraphrase set (2026-11-26, 1.10.0) written in words the
+facts do not use — "which graphics chip is fitted to this machine", "磁盘空间一共腾出来多少". The
+paraphrase set scores **hit@1 0.417 / MRR 0.528**, which is the honest floor of a lexical scorer:
+if the question shares no rare word with the fact, matching cannot reach it. That set was not used
+to pick anything, and fixing it means synonyms or embeddings, not re-weighting fields.
 
 **Runtime requirement: `curl`.** Rung 1 of the fetch ladder is plain `fetch` and needs nothing; rungs
 2–4 (IPv6 → IPv4 → sibling hostname) shell out to `curl`, so it has to be on `PATH`. Windows 10+,
@@ -113,6 +118,10 @@ saves lost before the lock, 0 after.
 
 Measured, not guessed — each line is something a session actually hit.
 
+* **A question worded without any of the fact's words is not found.** Ranking is lexical: it
+  stops English words, stems, merges CJK bigrams and weighs rare words, but it has no synonym
+  table or embedding. "graphics chip" does not reach a fact that says "GPU", and the frozen
+  paraphrase set measures exactly that gap (hit@1 0.417, 2026-11-26).
 * **Tools are visible only to sessions opened after the mount.** A session created before the
   plugin mounted keeps its tool snapshot; new tools do not appear until a new session. Not fixable
   from the plugin side (the tool list is materialised per session).
