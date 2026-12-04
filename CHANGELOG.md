@@ -22,6 +22,18 @@ All notable changes to `dsh-limit-break`. Format follows
   to pick it, run alongside the tuned twenty so a regression shows up and blind tuning does not look
   like progress: **9/9 both before and after** this round.
 
+## 1.11.0 — 2026-12-04
+
+### Fixed
+- **Updating a fact no longer wipes the fields you did not pass.** `memory_save` rebuilt the whole
+  record from its arguments, so a statement-only edit (a typo fix, a number refresh) silently
+  replaced `value`, `unit`, `tags`, `details` and `source` with `null`/`[]`. Measured against the
+  live store: **42 of 42 facts carried at least one of those fields** (details 29, source 33, tags
+  42, value 22, unit 8), so every single update was a potential data loss. An update now merges:
+  omitted fields keep their stored value. Pass `null` (or `[]` for tags) to clear one explicitly.
+  The contract test gained `save merge`, which fails on 1.10.0 (`omitted value must survive an
+  update`) and passes now.
+
 ## 1.10.0 — 2026-11-26
 
 ### Fixed

@@ -6,7 +6,7 @@ self-benchmark: two things an agent is normally told it cannot do, made cheap en
 | Tool | What it does |
 | --- | --- |
 | `memory_recall` | Ranked search over a JSON fact store that outlives the session. Omit `query` to list everything. |
-| `memory_save` | Write or overwrite one fact: `{ id, statement, value?, unit?, details?, tags?, source? }`. |
+| `memory_save` | Write or merge one fact: `{ id, statement, value?, unit?, details?, tags?, source? }`. Omitted fields keep their stored value; `null` clears one. |
 | `resilient_fetch` | Fetch with a four-rung ladder and a report of which rung answered. |
 | `memory_stats` | Where the store is, how many facts, how big. |
 
@@ -108,6 +108,10 @@ Writes are tmp-file + rename, and a save takes a `.facts.lock` (created `O_EXCL`
 15 s if its writer died) around the whole read-modify-write, so two sessions saving at the same
 moment both keep their facts. `tools/concurrency-selftest.mjs` states the numbers: 16–17 of 48
 saves lost before the lock, 0 after.
+
+`memory_save` merges on update: fields you omit keep what the store holds, so correcting a sentence
+cannot drop its `value`, `unit`, `tags`, `details` or `source`. Before 1.11.0 the record was rebuilt
+from the arguments alone, which would have emptied at least one field on 42 of 42 live facts.
 
 ## Disable / remove
 

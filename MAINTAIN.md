@@ -110,6 +110,10 @@ git add -A && git commit -m "..." && git push
 
 ## Backlog（按 2026-10-22 20:10 的真实状态）
 
+- [x] **1.11.0 修掉了 `memory_save` 更新时的静默丢字段**（2026-12-04）：更新用参数整体重建记录，
+      只改 statement 就会把 `value/unit/tags/details/source` 清成 null/[]；线上 42 条事实里 **42/42**
+      至少带一个这样的字段（details 29、source 33、tags 42、value 22、unit 8）。现在省略即保留、
+      传 `null`/`[]` 才清空；契约测试新增 `save merge`，在 1.10.0 上报 `omitted value must survive an update`。
 - [x] **1.5.0 已上线**（2026-10-22T12:20:22Z）：npm `latest` = `1.5.0`（用户 OTP 发布），GitHub
       `origin/main` = `cd5f409`（github.com:443 被掐，改用 api.github.com + GraphQL 推送），
       desktop profile 已从 1.2.1 升到 **1.5.0**，`verify` PASS。四工具 ABI 未变，老会话不会 brick。
