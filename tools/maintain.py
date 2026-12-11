@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import shutil
 import socket
 import subprocess
 import sys
@@ -294,15 +295,27 @@ def cmd_probe() -> int:
 
 
 # --------------------------------------------------------------------------- verify
+def _node_exe() -> str:
+    """A node that can run the contract test: env override, PATH, then the bundled runtime."""
+    override = os.environ.get("NODE")
+    if override:
+        return override
+    found = shutil.which("node")
+    if found:
+        return found
+    bundled = Path(r"D:\dsh文件\resources\runtime\primary-runtime\dependencies\node\bin\node.exe")
+    return str(bundled)
+
+
 def cmd_verify() -> int:
-    node = Path(r"D:\dsh文件\resources\runtime\primary-runtime\dependencies\node\bin\node.exe")
-    test = HERE.parent / "test_plugin.mjs"
+    # The test ships inside the package and resolves ../lib/index.js, so this verifies the copy
+    # it was launched from. Falling back to a path outside the package is what made an installed
+    # 1.10.0 report PASS while testing the developer's checkout instead of its own lib/.
+    test = HERE / "tools" / "contract-test.mjs"
     if not test.exists():
-        test = Path(r"D:\deepseek-harness\default-workspace\capability-demo\plugin\test_plugin.mjs")
-    if not test.exists():
-        print(json.dumps({"contract_test": "SKIP", "why": f"test file not found near {HERE}"}))
+        print(json.dumps({"contract_test": "SKIP", "why": f"{test} is missing; reinstall the package"}))
         return 1
-    p = subprocess.run([str(node), str(test)], capture_output=True, text=True, timeout=120)
+    p = subprocess.run([_node_exe(), str(test)], capture_output=True, text=True, timeout=180, cwd=str(HERE))
     print(json.dumps({
         "checked_at": now(),
         "contract_test": "PASS" if p.returncode == 0 else "FAIL",

@@ -14,7 +14,7 @@ cd D:/deepseek-harness/default-workspace/capability-demo/plugin/dsh-limit-break
 PY="C:/Users/lenovo/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe"
 $PY tools/maintain.py status      # 我发布的版本在哪、PR 合没合、装的是不是 latest
 $PY tools/maintain.py probe       # 重新测一遍环境，和上次的 baseline 做 diff
-$PY tools/maintain.py verify      # 契约测试：5 个工具是否仍然注册成功
+$PY tools/maintain.py verify      # 契约测试（tools/contract-test.mjs，测本目录这一份）
 ```
 
 先读 `facts.json` 里 `topic` 为 `maintenance` / `release` 的条目，再看 `probe` 的
@@ -110,6 +110,10 @@ git add -A && git commit -m "..." && git push
 
 ## Backlog（按 2026-10-22 20:10 的真实状态）
 
+- [x] **1.11.0 让 `verify` 测自己这一份**（2026-12-04～12-11）：契约测试原来放在仓库外、
+      `maintain.py` 又硬编码了绝对路径，所以在 `node_modules/dsh-limit-break` 里跑 verify 实际测的是
+      开发树——已安装的 1.10.0 报 `PASS`，而 `PLUGIN_DIR=<installed>` 会报 `omitted value must survive
+      an update`。现在测试以 `tools/contract-test.mjs` 随包发布、按 `../lib/index.js` 解析，装到哪测到哪。
 - [x] **1.11.0 修掉了 `memory_save` 更新时的静默丢字段**（2026-12-04）：更新用参数整体重建记录，
       只改 statement 就会把 `value/unit/tags/details/source` 清成 null/[]；线上 42 条事实里 **42/42**
       至少带一个这样的字段（details 29、source 33、tags 42、value 22、unit 8）。现在省略即保留、

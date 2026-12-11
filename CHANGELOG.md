@@ -34,6 +34,16 @@ All notable changes to `dsh-limit-break`. Format follows
   The contract test gained `save merge`, which fails on 1.10.0 (`omitted value must survive an
   update`) and passes now.
 
+### Changed
+- **`verify` now tests the copy it ships in.** `tools/maintain.py verify` looked for the contract
+  test next to the *repository* and fell back to a hardcoded absolute path, so running it inside
+  `node_modules/dsh-limit-break` tested the developer's checkout instead: the installed 1.10.0
+  reported `contract_test: PASS` while `PLUGIN_DIR=<installed>` failed on `omitted value must
+  survive an update`. The test now ships as `tools/contract-test.mjs` and resolves `../lib/index.js`,
+  so a package verifies itself; node comes from `$NODE`, then `PATH`, then the bundled runtime.
+  Measured: installed 1.10.0 with the old `verify` → PASS (wrong); with the new one → FAIL on its
+  own lib, PASS once 1.11.0 is installed.
+
 ## 1.10.0 — 2026-11-26
 
 ### Fixed
