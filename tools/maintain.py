@@ -78,6 +78,23 @@ def sh(cmd: list[str], timeout: float = 30.0) -> str:
 
 
 # --------------------------------------------------------------------------- status
+def _market_listing() -> tuple[bool, object, object]:
+    """Is the entry file really on the list repo's main branch?
+
+    Read it twice: raw.githubusercontent.com (fast) and the contents API. raw returned a
+    transient non-200 once; treating that as "not listed" produced the false problem
+    "market listing not live yet (PR #8296 closed)" while the PR was merged and the file
+    existed (listed_in_market: true in the very next run). Only say "not listed" after
+    both readers fail to confirm the file.
+    """
+    raw_code, _, _ = get(f"https://raw.githubusercontent.com/{LIST_REPO}/main/data/plugins/Ma354__{PKG}.yml")
+    if raw_code == 200:
+        return True, raw_code, None
+    api_code, _, doc = get_json(f"https://api.github.com/repos/{LIST_REPO}/contents/data/plugins/Ma354__{PKG}.yml")
+    listed = api_code == 200 and isinstance(doc, dict) and bool(doc.get("content"))
+    return listed, raw_code, api_code
+
+
 def cmd_status() -> int:
     out: dict = {"checked_at": now(), "problems": []}
 
@@ -128,9 +145,10 @@ def cmd_status() -> int:
         out["github_stars"] = gh.get("stargazers_count")
         out["github_description"] = gh.get("description")
 
-    code, _, raw = get(f"https://raw.githubusercontent.com/{LIST_REPO}/main/data/plugins/Ma354__{PKG}.yml")
-    out["listing_http"] = code
-    out["listed_in_market"] = code == 200
+    listed, listing_raw, listing_api = _market_listing()
+    out["listing_http"] = listing_raw
+    out["listing_api_http"] = listing_api
+    out["listed_in_market"] = listed
 
     code, _, prs = get_json(
         f"https://api.github.com/search/issues?q=repo:{LIST_REPO}+is:pr+{PKG}+in:title")
@@ -139,9 +157,17 @@ def cmd_status() -> int:
         out["pr"] = {"number": pr["number"], "state": pr["state"], "merged": bool(pr.get("pull_request", {}).get("merged_at")),
                      "url": pr["html_url"]}
         if not out["listed_in_market"]:
-            out["problems"].append(f"market listing not live yet (PR #{pr['number']} {pr['state']})")
+            if out["pr"]["merged"]:
+                out["problems"].append(
+                    f"market listing was merged (PR #{pr['number']}) but the entry file is not reachable "
+                    f"(raw HTTP {listing_raw}, contents API HTTP {listing_api}) - check the list repo, do not re-submit")
+            else:
+                out["problems"].append(f"market listing not live yet (PR #{pr['number']} {pr['state']})")
     else:
         out["pr"] = None
+        if not out["listed_in_market"]:
+            out["problems"].append(
+                f"market listing not found (raw HTTP {listing_raw}, contents API HTTP {listing_api}) and no PR title mentions {PKG}")
 
     log = STORE / "plugin-load.log"
     if log.exists():

@@ -170,8 +170,11 @@ git add -A && git commit -m "..." && git push
       → 重试 0.01 s（`retryAfterMs` 给出剩余时间），3481×。跑
       `node tools/fetch-fail-bench.mjs <url>` 复测（约 40 s，10 项检查）。
       仍可继续加：失败计数退避（第 2 次 10 分钟、第 3 次 1 小时）、`--resolve` 到已知 IP、IPv6 优先。
-- [ ] `maintain.py status` 的 `problems` 里 `market listing not live yet (PR #8296 closed)` 是误报：
-      同一份输出里 `listed_in_market: true`。原因未查，先记为已知噪音，别当成回归。
+- [x] `maintain.py status` 的 `market listing not live yet` 假警报（2026-12-17 修）：根因是
+      `raw.githubusercontent.com` 偶发非 200 被当成了“没上线”（PR #8296/#9282 实际已 merged、
+      contents API 200，下一次 status 就 `listed_in_market: true`）。现在 raw 失败会回落 GitHub
+      contents API（输出多一个 `listing_api_http`），两路都确认不到才报问题；PR 已 merged 时文案
+      改为 `merged … not reachable … do not re-submit`。用模拟 raw 失败验证过：API 补回 → 无假警报。
 - [x] **`memory_save` 的并发写已有自动化覆盖**（1.6.0，2026-10-29）：`tools/concurrency-selftest.mjs`
       起 N 个独立进程同时写同一个 store，再读回数存活条数，另测“陈旧锁被接管”。同机 8 进程 × 6 次 × 3 轮：
       修复前丢 16–17/48、且最多 25/48 直接 `EPERM`（rename 输家）；加 `O_EXCL` 锁后 0 丢 0 失败，

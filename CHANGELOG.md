@@ -44,6 +44,15 @@ All notable changes to `dsh-limit-break`. Format follows
   Measured: installed 1.10.0 with the old `verify` → PASS (wrong); with the new one → FAIL on its
   own lib, PASS once 1.11.0 is installed.
 
+- **`status` no longer cries wolf about the market listing when `raw.githubusercontent.com` flakes.**
+  One run on 2026-12-11 reported `market listing not live yet (PR #8296 closed)` although the PR was
+  merged, the entry file answered 200 through the contents API and the next run read
+  `listed_in_market: true`. The check now reads the file twice: raw first, then the GitHub contents
+  API. Only when both fail to confirm it does `status` report anything, and then it says whether the
+  PR was merged (merged → "not reachable … do not re-submit", with both HTTP codes) instead of
+  "not live yet". Output gains `listing_api_http`. Measured with a simulated raw failure: listed
+  true via API and no problem; raw + API both down: the merged-but-unreachable wording.
+
 ## 1.10.0 — 2026-11-26
 
 ### Fixed
